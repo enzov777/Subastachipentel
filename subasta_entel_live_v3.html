@@ -1,0 +1,2393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subasta TikTok Live — Líneas Entel (Supabase + Voz + SIM Card)</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --entel-blue: #00529B;
+      --entel-blue-dark: #003366;
+      --entel-cyan: #00A3E0;
+      --entel-orange: #FF6B00;
+      --entel-orange-hover: #E05C00;
+      --bg-app: #EEF2F6;
+      --bg-card: #FFFFFF;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --border-soft: #E2E8F0;
+
+      /* Tier colors preserved */
+      --tier-normal-bg: #EFF6FF;
+      --tier-normal-bd: #93C5FD;
+      --tier-normal-tx: #1D4ED8;
+
+      --tier-especial-bg: #ECFDF5;
+      --tier-especial-bd: #6EE7B7;
+      --tier-especial-tx: #047857;
+
+      --tier-plata-bg: #EEF2FF;
+      --tier-plata-bd: #A5B4FC;
+      --tier-plata-tx: #4338CA;
+
+      --tier-oro-bg: #FFFBEB;
+      --tier-oro-bd: #FCD34D;
+      --tier-oro-tx: #B45309;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Bar */
+    header.topbar {
+      background: linear-gradient(95deg, var(--entel-blue-dark) 0%, var(--entel-blue) 58%, var(--entel-cyan) 100%);
+      color: #FFFFFF;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 14px rgba(0, 51, 102, 0.25);
+    }
+
+    .brand-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: var(--entel-orange);
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 0.76rem;
+      letter-spacing: 0.06em;
+      padding: 5px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .brand-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+    }
+
+    .db-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .db-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FACC15;
+    }
+
+    .db-dot.connected {
+      background: #4ADE80;
+      box-shadow: 0 0 8px #4ADE80;
+    }
+
+    .metrics-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .metric-pill {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .metric-pill strong {
+      font-size: 0.94rem;
+      font-weight: 800;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--entel-orange);
+      color: #FFFFFF;
+      padding: 9px 14px;
+      font-size: 0.85rem;
+      box-shadow: 0 3px 8px rgba(255, 107, 0, 0.3);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--entel-orange-hover);
+    }
+
+    .btn-secondary {
+      background: #FFFFFF;
+      color: var(--entel-blue);
+      padding: 8px 12px;
+      font-size: 0.82rem;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #F0F9FF;
+    }
+
+    .btn-outline {
+      background: #FFFFFF;
+      color: var(--text-main);
+      border: 1px solid var(--border-soft);
+      padding: 8px 12px;
+      font-size: 0.83rem;
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: #F8FAFC;
+      border-color: #CBD5E1;
+    }
+
+    .btn-danger {
+      background: #DC2626;
+      color: #FFFFFF;
+      padding: 8px 12px;
+      font-size: 0.83rem;
+    }
+
+    .btn-success {
+      background: #059669;
+      color: #FFFFFF;
+      padding: 8px 12px;
+      font-size: 0.83rem;
+    }
+
+    /* Workspace Layout */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 300px 1fr 330px;
+      gap: 16px;
+      padding: 16px 20px 24px;
+      max-width: 1700px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1200px) {
+      .workspace {
+        grid-template-columns: 280px 1fr;
+      }
+      .panel-right {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 10px;
+    }
+
+    .panel-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--entel-blue);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+
+    .badge-normal { background: var(--tier-normal-bg); border-color: var(--tier-normal-bd); color: var(--tier-normal-tx); }
+    .badge-especial { background: var(--tier-especial-bg); border-color: var(--tier-especial-bd); color: var(--tier-especial-tx); }
+    .badge-plata { background: var(--tier-plata-bg); border-color: var(--tier-plata-bd); color: var(--tier-plata-tx); }
+    .badge-oro { background: var(--tier-oro-bg); border-color: var(--tier-oro-bd); color: var(--tier-oro-tx); }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.87rem;
+      color: var(--text-main);
+      background: #FFFFFF;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--entel-cyan);
+      box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.16);
+    }
+
+    /* Left Panel */
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .random-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .btn-random {
+      background: #F0F9FF;
+      color: var(--entel-blue);
+      border: 1px solid #BAE6FD;
+      padding: 7px 8px;
+      font-size: 0.77rem;
+      font-weight: 800;
+    }
+
+    .btn-random:hover:not(:disabled) {
+      background: #E0F2FE;
+    }
+
+    .inventory-list {
+      flex: 1;
+      max-height: 540px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+
+    .num-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: #FFFFFF;
+      cursor: pointer;
+    }
+
+    .num-item:hover { border-color: var(--entel-cyan); background: #F8FAFC; }
+    .num-item.active { border-color: var(--entel-orange); background: #FFF7ED; box-shadow: inset 0 0 0 1px var(--entel-orange); }
+    .num-item.status-en_pago { opacity: 0.78; background: #FEFCE8; }
+    .num-item.status-vendido { opacity: 0.55; background: #F1F5F9; }
+
+    .num-digits {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .status-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+    .st-disponible { background: #DCFCE7; color: #166534; }
+    .st-en_pago { background: #FEF08A; color: #854D0E; }
+    .st-vendido { background: #E2E8F0; color: #475569; }
+
+    /* =========================================================
+       REALISTIC GENUINE ENTEL SIM CARD VISUAL (3FF / 4FF CUT)
+       ========================================================= */
+    .sim-stage-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 8px;
+      background: radial-gradient(circle at top, #F8FAFC 0%, #E2E8F0 100%);
+      border-radius: 18px;
+      border: 1px solid #CBD5E1;
+    }
+
+    .sim-card-physical {
+      position: relative;
+      width: min(100%, 440px);
+      min-height: 255px;
+      background: linear-gradient(135deg, #003A70 0%, #00529B 52%, #0077C8 100%);
+      border-radius: 20px;
+      /* Authentic top-right SIM notch cut */
+      clip-path: polygon(0 0, calc(100% - 48px) 0, 100% 48px, 100% 100%, 0 100%);
+      padding: 20px 24px;
+      color: #FFFFFF;
+      box-shadow:
+        0 18px 34px rgba(0, 51, 102, 0.32),
+        inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: transform 0.25s ease;
+    }
+
+    .sim-card-physical::before {
+      content: '';
+      position: absolute;
+      top: -40%;
+      right: -20%;
+      width: 260px;
+      height: 260px;
+      background: radial-gradient(circle, rgba(0, 163, 224, 0.35) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Tier border/accent glow on SIM */
+    .sim-card-physical.tier-ORO {
+      background: linear-gradient(135deg, #1E293B 0%, #00386B 55%, #78350F 100%);
+      box-shadow: 0 18px 38px rgba(180, 83, 9, 0.38);
+    }
+
+    .sim-card-physical.tier-PLATA {
+      background: linear-gradient(135deg, #0F172A 0%, #004A8F 55%, #3730A3 100%);
+    }
+
+    .sim-card-physical.tier-ESPECIAL {
+      background: linear-gradient(135deg, #003A70 0%, #00529B 55%, #065F46 100%);
+    }
+
+    .sim-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-right: 36px;
+    }
+
+    .sim-carrier-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 1.35rem;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .sim-carrier-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--entel-orange);
+      display: inline-block;
+      box-shadow: 0 0 10px var(--entel-orange);
+    }
+
+    .sim-network-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    .sim-middle-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 14px 0;
+    }
+
+    /* Gold Metallic EMV / USIM Contact Chip */
+    .emv-chip {
+      width: 66px;
+      height: 50px;
+      flex-shrink: 0;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #FDE68A 0%, #F59E0B 48%, #D97706 100%);
+      border: 1.5px solid #92400E;
+      position: relative;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.7), 0 3px 6px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+
+    .emv-chip::before {
+      content: '';
+      position: absolute;
+      inset: 8px 16px;
+      border: 1.5px solid rgba(120, 53, 15, 0.65);
+      border-radius: 4px;
+    }
+
+    .emv-chip::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 1.5px;
+      background: rgba(120, 53, 15, 0.65);
+      box-shadow: 0 -10px 0 rgba(120, 53, 15, 0.55), 0 10px 0 rgba(120, 53, 15, 0.55);
+    }
+
+    .sim-number-plate {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.96);
+      color: #0F172A;
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.12);
+      border-left: 5px solid var(--entel-orange);
+    }
+
+    .sim-number-caption {
+      font-size: 0.66rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #64748B;
+    }
+
+    .sim-big-digits {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: clamp(1.75rem, 3.6vw, 2.55rem);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #003366;
+      line-height: 1.1;
+    }
+
+    .sim-bottom-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.72rem;
+    }
+
+    .sim-iccid {
+      font-family: 'Consolas', monospace;
+      opacity: 0.82;
+      letter-spacing: 0.05em;
+    }
+
+    .sim-barcode {
+      height: 18px;
+      width: 110px;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(255,255,255,0.88) 0px,
+        rgba(255,255,255,0.88) 2px,
+        transparent 2px,
+        transparent 4px,
+        rgba(255,255,255,0.88) 4px,
+        rgba(255,255,255,0.88) 7px,
+        transparent 7px,
+        transparent 9px
+      );
+      border-radius: 2px;
+    }
+
+    .price-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .price-box {
+      background: #FFFFFF;
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 8px 18px;
+      min-width: 135px;
+      text-align: center;
+    }
+
+    .price-box small {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .price-box strong {
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: var(--entel-orange);
+    }
+
+    /* Timer Block */
+    .timer-box {
+      background: var(--entel-blue-dark);
+      color: #FFFFFF;
+      border-radius: 16px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .timer-box.urgent {
+      background: #991B1B;
+      animation: pulseUrgent 0.7s infinite alternate;
+    }
+
+    @keyframes pulseUrgent {
+      from { transform: scale(1); }
+      to { transform: scale(1.012); }
+    }
+
+    .timer-clock {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 2.35rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+    }
+
+    .timer-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    /* Leader & Bid Controls */
+    .leader-card {
+      background: #F0F9FF;
+      border: 1.5px solid #7DD3FC;
+      border-radius: 14px;
+      padding: 12px 15px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .leader-nick {
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: var(--entel-blue);
+    }
+
+    .quick-inc-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .quick-bid-form {
+      display: grid;
+      grid-template-columns: 1fr 120px auto;
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .quick-bid-form { grid-template-columns: 1fr; }
+    }
+
+    .adjudicate-row {
+      display: grid;
+      grid-template-columns: 1fr 120px auto;
+      gap: 8px;
+      align-items: center;
+      background: #FFF7ED;
+      border: 1px solid #FDBA74;
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .adjudicate-row { grid-template-columns: 1fr; }
+    }
+
+    /* Right Panel: QR Queue */
+    .qr-queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 560px;
+      overflow-y: auto;
+    }
+
+    .qr-card {
+      border: 1.5px solid #FCD34D;
+      background: #FFFBEB;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .qr-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .qr-countdown {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 1.22rem;
+      font-weight: 900;
+      color: #B45309;
+    }
+
+    .qr-card-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      border: 1px dashed #CBD5E1;
+      border-radius: 12px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 660px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 10px;
+    }
+
+    .modal-header h3 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--entel-blue);
+    }
+
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 8px;
+    }
+
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      background: #F1F5F9;
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      background: var(--entel-blue);
+      color: #FFFFFF;
+    }
+
+    .sql-box {
+      background: #0F172A;
+      color: #E2E8F0;
+      font-family: 'Consolas', monospace;
+      font-size: 0.76rem;
+      padding: 12px;
+      border-radius: 10px;
+      overflow-x: auto;
+      white-space: pre;
+      line-height: 1.45;
+    }
+
+    .qr-preview-box {
+      text-align: center;
+      background: #F8FAFC;
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .qr-preview-box img {
+      max-width: 230px;
+      max-height: 230px;
+      border-radius: 10px;
+      border: 1px solid #CBD5E1;
+      margin: 8px auto;
+      display: block;
+    }
+
+    .checklist-box {
+      max-height: 240px;
+      overflow-y: auto;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 6px;
+    }
+
+    .check-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Consolas', monospace;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      cursor: pointer;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      background: var(--entel-blue-dark);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      border-left: 4px solid var(--entel-orange);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-area">
+      <span class="brand-badge">ENTEL LIVE</span>
+      <div>
+        <div class="brand-title">Subasta de Chips en Vivo</div>
+        <div class="db-status-pill" style="margin-top:3px;">
+          <span id="db-dot" class="db-dot"></span>
+          <span id="db-status-text">Modo Local (Sin Supabase)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="metrics-bar">
+      <div class="metric-pill">Disponibles: <strong id="m-disp">0</strong></div>
+      <div class="metric-pill">En Pago QR: <strong id="m-pago">0</strong></div>
+      <div class="metric-pill">Vendidos: <strong id="m-vend">0</strong></div>
+      <div class="metric-pill">Recaudado: <strong id="m-total">0 Bs</strong></div>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn-secondary" onclick="openModal('modal-supabase')">☁️ Base Supabase</button>
+      <button class="btn-secondary" onclick="openModal('modal-audio')">🔊 Voces y Sonidos</button>
+      <button class="btn-secondary" onclick="openModal('modal-qr-config')">📱 Mi QR Pago</button>
+      <button class="btn-secondary" onclick="openModal('modal-add')">📷 + Agregar</button>
+      <button class="btn-secondary" onclick="openModal('modal-delete')">🗑️ Eliminar Bloque</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT: INVENTORY -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📋 Catálogo de Chips</div>
+        <span id="visible-count" style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">0</span>
+      </div>
+
+      <div class="controls-stack" style="display:flex; flex-direction:column; gap:8px;">
+        <input type="text" id="search-input" placeholder="Buscar número (ej. 57836666)..." oninput="renderInventory()" />
+        <div class="filter-row">
+          <select id="filter-tier" onchange="renderInventory()">
+            <option value="ALL">Todas las categorías</option>
+            <option value="ORO">Oro (50 Bs)</option>
+            <option value="PLATA">Plata (30 Bs)</option>
+            <option value="ESPECIAL">Especial (15 Bs)</option>
+            <option value="NORMAL">Normal (10 Bs)</option>
+          </select>
+          <select id="filter-status" onchange="renderInventory()">
+            <option value="ALL">Todos los estados</option>
+            <option value="disponible">Disponible</option>
+            <option value="en_pago">En Pago QR</option>
+            <option value="vendido">Vendido</option>
+          </select>
+        </div>
+
+        <div class="random-grid">
+          <button class="btn-random" onclick="pickRandom('ALL')">🎲 Aleatorio General</button>
+          <button class="btn-random" onclick="pickRandom('NORMAL')">🎲 Normal (10 Bs)</button>
+          <button class="btn-random" onclick="pickRandom('ESPECIAL')">🎲 Especial (15 Bs)</button>
+          <button class="btn-random" onclick="pickRandom('PLATA')">🎲 Plata / 👑 Oro</button>
+        </div>
+      </div>
+
+      <div id="inventory-list" class="inventory-list"></div>
+    </section>
+
+    <!-- CENTER: REALISTIC SIM STAGE -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🎯 Chip en Subasta (1 Minuto)</div>
+        <span id="stage-tier-badge" class="badge badge-normal">NORMAL • 10 BS</span>
+      </div>
+
+      <div class="sim-stage-wrapper">
+        <div id="sim-card-visual" class="sim-card-physical tier-NORMAL">
+          <div class="sim-top-row">
+            <div class="sim-carrier-logo">
+              <span class="sim-carrier-dot"></span>
+              <span>entel</span>
+            </div>
+            <span class="sim-network-tag">4G LTE • USIM PREPAGO</span>
+          </div>
+
+          <div class="sim-middle-row">
+            <div class="emv-chip" title="Chip USIM"></div>
+            <div class="sim-number-plate">
+              <div class="sim-number-caption">LÍNEA MÓVIL BOLIVIA</div>
+              <div id="stage-number" class="sim-big-digits">--------</div>
+            </div>
+          </div>
+
+          <div class="sim-bottom-row">
+            <div>
+              <div style="font-weight:800; opacity:0.9;">TRIPLE CORTE • NANO / MICRO / MINI</div>
+              <div id="sim-iccid-text" class="sim-iccid">ICCID: 895910126000000000F</div>
+            </div>
+            <div class="sim-barcode"></div>
+          </div>
+        </div>
+
+        <div class="price-strip">
+          <div class="price-box">
+            <small>Precio Base</small>
+            <strong id="stage-base">0 Bs</strong>
+          </div>
+          <div class="price-box">
+            <small>Puja Actual</small>
+            <strong id="stage-current">0 Bs</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="timer-box" class="timer-box">
+        <div>
+          <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.08em; opacity:0.85;">Tiempo Restante</div>
+          <div id="auction-clock" class="timer-clock">01:00</div>
+        </div>
+        <div class="timer-btns">
+          <button id="btn-toggle-timer" class="btn-primary" onclick="toggleAuctionTimer()">▶ Iniciar</button>
+          <button class="btn-secondary" onclick="resetAuctionTimer()">↺ 01:00</button>
+          <button class="btn-secondary" onclick="addAuctionSeconds(15)">+15s</button>
+          <button class="btn-secondary" onclick="announceCurrentNumberVoice()" title="Leer número en voz alta">🗣️ Leer Chip</button>
+        </div>
+      </div>
+
+      <div class="leader-card">
+        <div>
+          <div style="font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Mayor Postor Actual</div>
+          <div id="leader-display" class="leader-nick">Sin ofertas aún</div>
+        </div>
+        <div class="quick-inc-row">
+          <button class="btn-outline" onclick="bumpBid(2)">+2 Bs</button>
+          <button class="btn-outline" onclick="bumpBid(5)">+5 Bs</button>
+          <button class="btn-outline" onclick="bumpBid(10)">+10 Bs</button>
+          <input type="number" id="manual-bid-input" placeholder="Monto" style="width:85px;" />
+          <button class="btn-outline" onclick="applyManualBid()">Fijar</button>
+        </div>
+      </div>
+
+      <form class="quick-bid-form" onsubmit="handleQuickChatBid(event)">
+        <input type="text" id="quick-chat-input" placeholder="Entrada rápida: 'usuario monto' y Enter (ej. juan_cbba 25)" />
+        <input type="text" id="quick-nick-only" placeholder="O solo @nick" />
+        <button type="submit" class="btn-outline">⚡ Subir Postor</button>
+      </form>
+
+      <div class="adjudicate-row">
+        <input type="text" id="winner-nick-input" placeholder="@usuario ganador para cobro QR" />
+        <input type="number" id="final-amount-input" placeholder="Monto Bs" />
+        <button class="btn-primary" onclick="adjudicateCurrentLine()">🏆 ¡Adjudicar y Cobrar QR!</button>
+      </div>
+    </section>
+
+    <!-- RIGHT: 3-MIN QR QUEUE -->
+    <section class="panel panel-right">
+      <div class="panel-header">
+        <div class="panel-title">⏳ Cola Pago QR (3 Min)</div>
+        <span id="qr-queue-count" style="font-size:0.8rem; font-weight:800; color:var(--entel-orange);">0</span>
+      </div>
+      <p style="font-size:0.78rem; color:var(--text-muted);">
+        Si el ganador no paga en <strong>03:00</strong>, el chip se libera automáticamente y vuelve a <strong>Disponible</strong> en tiempo real.
+      </p>
+      <div id="qr-queue-list" class="qr-queue-list"></div>
+    </section>
+  </main>
+
+  <!-- MODAL: SUPABASE DATABASE CONFIG -->
+  <div id="modal-supabase" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>☁️ Conexión Base de Datos Supabase (Multidispositivo)</h3>
+        <button class="btn-outline" onclick="closeModal('modal-supabase')">✕</button>
+      </div>
+      <p style="font-size:0.82rem; color:var(--text-muted);">
+        Conecta tu proyecto de <strong>Supabase</strong> para sincronizar el catálogo, las pujas y los pagos QR en tiempo real entre tu PC y tu celular.
+      </p>
+
+      <label style="font-size:0.82rem; font-weight:700;">Project URL (Supabase):</label>
+      <input type="text" id="sb-url-input" placeholder="https://tu-proyecto.supabase.co" />
+
+      <label style="font-size:0.82rem; font-weight:700;">Anon Public Key:</label>
+      <input type="password" id="sb-key-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." />
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-primary" onclick="connectAndSyncSupabase()">🔌 Conectar y Sincronizar</button>
+        <button class="btn-success" onclick="pushLocalCatalogToSupabase()">⬆️ Subir Mis 200 Chips a Supabase</button>
+        <button class="btn-outline" onclick="disconnectSupabase()">Desconectar</button>
+      </div>
+
+      <details style="margin-top:6px;">
+        <summary style="cursor:pointer; font-size:0.83rem; font-weight:800; color:var(--entel-blue);">
+          📄 Ver SQL para crear las tablas en tu Supabase (SQL Editor)
+        </summary>
+        <div class="sql-box" style="margin-top:8px;">-- Ejecuta esto en el SQL Editor de tu proyecto Supabase:
+create table if not exists public.subasta_chips (
+  number text primary key,
+  tier text not null default 'NORMAL',
+  base_price numeric not null default 10,
+  status text not null default 'disponible',
+  winner text default '',
+  sold_price numeric default 0,
+  expires_at bigint default 0,
+  updated_at timestamptz default now()
+);
+
+create table if not exists public.subasta_estado (
+  id int primary key default 1,
+  active_number text,
+  current_bid numeric default 10,
+  current_leader text default '',
+  total_collected numeric default 0,
+  qr_image text default '',
+  qr_note text default '',
+  updated_at timestamptz default now()
+);
+
+insert into public.subasta_estado (id) values (1) on conflict (id) do nothing;
+
+alter table public.subasta_chips enable row level security;
+alter table public.subasta_estado enable row level security;
+
+create policy "Acceso publico chips" on public.subasta_chips for all using (true) with check (true);
+create policy "Acceso publico estado" on public.subasta_estado for all using (true) with check (true);
+
+alter publication supabase_realtime add table public.subasta_chips;
+alter publication supabase_realtime add table public.subasta_estado;</div>
+      </details>
+    </div>
+  </div>
+
+  <!-- MODAL: VOICES & SOUND EFFECTS -->
+  <div id="modal-audio" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>🔊 Voces de Locutor y Efectos de Sonido</h3>
+        <button class="btn-outline" onclick="closeModal('modal-audio')">✕</button>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; background:#F8FAFC; padding:10px 12px; border-radius:10px; border:1px solid var(--border-soft);">
+        <span style="font-size:0.86rem; font-weight:700;">Activar Narrador por Voz (Text-to-Speech):</span>
+        <input type="checkbox" id="voice-enabled-chk" style="width:20px; height:20px;" onchange="saveAudioPrefs()" />
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; background:#F8FAFC; padding:10px 12px; border-radius:10px; border:1px solid var(--border-soft);">
+        <span style="font-size:0.86rem; font-weight:700;">Activar Efectos de Sonido (Campana, Martillo, Alerta):</span>
+        <input type="checkbox" id="sfx-enabled-chk" style="width:20px; height:20px;" onchange="saveAudioPrefs()" />
+      </div>
+
+      <label style="font-size:0.83rem; font-weight:700;">Seleccionar Voz del Navegador (Español):</label>
+      <select id="voice-select" onchange="saveAudioPrefs()"></select>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+        <div>
+          <label style="font-size:0.8rem; font-weight:700;">Velocidad de voz: <span id="rate-val">1.05</span>x</label>
+          <input type="range" id="voice-rate" min="0.8" max="1.4" step="0.05" value="1.05" oninput="document.getElementById('rate-val').textContent=this.value; saveAudioPrefs();" />
+        </div>
+        <div>
+          <label style="font-size:0.8rem; font-weight:700;">Tono de voz: <span id="pitch-val">1.0</span></label>
+          <input type="range" id="voice-pitch" min="0.7" max="1.3" step="0.05" value="1.0" oninput="document.getElementById('pitch-val').textContent=this.value; saveAudioPrefs();" />
+        </div>
+      </div>
+
+      <div style="font-size:0.83rem; font-weight:800; color:var(--entel-blue); margin-top:4px;">Botonera rápida de animador en vivo:</div>
+      <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:8px;">
+        <button class="btn-outline" onclick="triggerPhrase('nuevo')">📢 "¡Nuevo chip en pantalla!"</button>
+        <button class="btn-outline" onclick="triggerPhrase('puja')">🔥 "¡Subió la oferta!"</button>
+        <button class="btn-outline" onclick="triggerPhrase('cierre')">⏳ "¡Últimos 10 segundos, a la una, a las dos!"</button>
+        <button class="btn-outline" onclick="triggerPhrase('vendido')">🔨 "¡Vendido! Pasa a pagar por QR"</button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+        <button class="btn-outline" onclick="playSoundEffect('gavel')">🔨 Probar Martillo</button>
+        <button class="btn-outline" onclick="playSoundEffect('cash')">💰 Probar Caja/Pago</button>
+        <button class="btn-primary" onclick="closeModal('modal-audio')">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: QR PAYMENT SCREEN (3 MIN) -->
+  <div id="modal-qr-pay" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>💳 Cobro por QR — Tolerancia 3 Minutos</h3>
+        <button class="btn-outline" onclick="closeModal('modal-qr-pay')">✕</button>
+      </div>
+      <div class="qr-preview-box">
+        <div style="font-size:0.78rem; font-weight:800; color:var(--text-muted);">CHIP ENTEL ADJUDICADO</div>
+        <div id="pay-modal-number" class="sim-big-digits" style="font-size:2.3rem; margin-top:4px;">--------</div>
+        <div style="margin-top:6px; font-size:0.95rem;">
+          Ganador: <strong id="pay-modal-winner">-</strong> | Monto: <strong id="pay-modal-amount" style="color:var(--entel-orange);">0 Bs</strong>
+        </div>
+        <div style="margin-top:8px; font-size:0.82rem; color:var(--text-muted);">
+          Tiempo para pagar: <strong id="pay-modal-timer" style="font-family:monospace; font-size:1.25rem; color:#B45309;">03:00</strong>
+        </div>
+        <img id="pay-modal-qr-img" src="" alt="Código QR de Pago" style="display:none;" />
+        <div id="pay-modal-qr-placeholder" style="padding:18px; font-size:0.84rem; color:var(--text-muted);">
+          Configura tu imagen QR en <strong>"Mi QR Pago"</strong> para mostrarla aquí.
+        </div>
+        <div id="pay-modal-qr-note" style="font-size:0.84rem; font-weight:700; color:var(--entel-blue); margin-top:6px;"></div>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+        <button class="btn-danger" onclick="releaseExpiredOrCancelledPayModal()">Liberar Chip Ahora</button>
+        <button class="btn-success" onclick="confirmPaymentFromModal()">✓ Confirmar Pago Recibido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIGURE QR -->
+  <div id="modal-qr-config" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>📱 Configurar Mi QR de Cobro</h3>
+        <button class="btn-outline" onclick="closeModal('modal-qr-config')">✕</button>
+      </div>
+      <label style="font-size:0.84rem; font-weight:700;">Subir imagen de tu QR bancario / billetera:</label>
+      <input type="file" id="qr-file-input" accept="image/*" onchange="handleQrImageUpload(event)" />
+      <label style="font-size:0.84rem; font-weight:700;">Referencia / Titular / Banco (opcional):</label>
+      <input type="text" id="qr-note-input" placeholder="Ej. Banco Unión / Yape / Simple - Entel Live" />
+      <div class="qr-preview-box">
+        <img id="config-qr-preview" src="" alt="Vista previa QR" style="display:none;" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn-outline" onclick="clearQrConfig()">Quitar QR</button>
+        <button class="btn-primary" onclick="saveQrConfig()">Guardar QR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD NUMBERS -->
+  <div id="modal-add" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>📷 Agregar Chips (Cámara OCR o Pegar Lista)</h3>
+        <button class="btn-outline" onclick="stopCameraStream(); closeModal('modal-add')">✕</button>
+      </div>
+
+      <div class="tabs-bar">
+        <button id="tab-btn-cam" class="tab-btn active" onclick="switchAddTab('cam')">📷 Cámara (OCR)</button>
+        <button id="tab-btn-paste" class="tab-btn" onclick="switchAddTab('paste')">📋 Pegar Lista</button>
+      </div>
+
+      <div id="add-tab-cam" style="display:flex; flex-direction:column; gap:10px;">
+        <p style="font-size:0.8rem; color:var(--text-muted);">
+          Apunta la cámara trasera del celular a los chips o listado impreso (requiere enlace HTTPS).
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-primary" onclick="startCameraStream()">Activar Cámara</button>
+          <button class="btn-outline" onclick="stopCameraStream()">Detener Cámara</button>
+          <button class="btn-success" onclick="captureAndOcr()">🔍 Escanear Fotograma</button>
+        </div>
+        <video id="camera-video" autoplay playsinline style="width:100%; max-height:240px; background:#0F172A; border-radius:12px;"></video>
+        <canvas id="camera-canvas" style="display:none;"></canvas>
+        <div id="ocr-status" style="font-size:0.82rem; font-weight:700; color:var(--entel-blue);">Estado OCR: Listo</div>
+      </div>
+
+      <div id="add-tab-paste" style="display:none; flex-direction:column; gap:10px;">
+        <p style="font-size:0.8rem; color:var(--text-muted);">
+          Pega los rangos de 8 dígitos (se clasifican solos y se sincronizan con Supabase si está conectado):
+        </p>
+        <textarea id="paste-add-textarea" rows="6" placeholder="Ej. 57836666, 57799977..."></textarea>
+        <button class="btn-primary" onclick="addNumbersFromPaste()">Añadir Chips Detectados</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DELETE IN BLOCK -->
+  <div id="modal-delete" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>🗑️ Eliminar Chips en Bloque</h3>
+        <button class="btn-outline" onclick="closeModal('modal-delete')">✕</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-outline" onclick="toggleAllDeleteChecks(true)">Marcar visibles</button>
+        <button class="btn-outline" onclick="toggleAllDeleteChecks(false)">Desmarcar todos</button>
+      </div>
+      <div id="delete-checklist" class="checklist-box"></div>
+      <label style="font-size:0.82rem; font-weight:700;">O pegar números a eliminar:</label>
+      <textarea id="paste-delete-textarea" rows="3" placeholder="Ej. 57839961 57850343"></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn-outline" onclick="closeModal('modal-delete')">Cancelar</button>
+        <button class="btn-danger" onclick="executeBlockDelete()">Eliminar Seleccionados / Pegados</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script>
+    const INITIAL_NUMBERS = [
+      57839961, 57852082, 57833757, 57850343, 57853211, 57613880, 57872789, 57769811, 57834848,
+      57619125, 57799977, 57786148, 57799592, 57603382, 57815415, 57616166, 57868633, 57878935,
+      57848971, 57800211, 57606637, 57870840, 57841620, 57791974, 57825876, 57876703, 57602694,
+      57824598, 57809066, 57820041, 57852685, 57818969, 57834859, 57836043, 57820764, 57786451,
+      57802937, 57735162, 57836666, 57612401, 57819014, 57759452, 57843530, 57852839, 57835364,
+      57795709, 57839746, 57796578, 57827837, 57821882, 57798854, 57863001, 57816323, 57841279,
+      57600585, 57790438, 57615408, 57808307, 57873231, 57865784, 57830270, 57801373, 57860636,
+      57802817, 57800408, 57847467, 57864192, 57781707, 57862350, 57616031, 57870859, 57788636,
+      57818613, 57873306, 57813877, 57854586, 57823871, 57868189, 57807510, 57794899, 57817818,
+      57754532, 57837232, 57871093, 57614597, 57608785, 57804982, 57757260, 57616500, 57788569,
+      57600099, 57820969, 57811378, 57816870, 57860048, 57617266, 57614939, 57795929, 57794026,
+      57817723, 57613943, 57816523, 57608964, 57852216, 57814631, 57846280, 57801910, 57817330,
+      57843510, 57615808, 57810268, 57780554, 57845915, 57792089, 57849549, 57754729, 57610502,
+      57855197, 57873707, 57614165, 57822197, 57803459, 57818064, 57872590, 57813489, 57601475,
+      57878075, 57825573, 57865010, 57619128, 57790132, 57603654, 57835092, 57877237, 57804625,
+      57839689, 57604564, 57839345, 57825818, 57791671, 57825140, 57874469, 57868637, 57613389,
+      57823887, 57819706, 57609121, 57785360, 57606216, 57805732, 57849979, 57831328, 57810649,
+      57813977, 57833402, 57613874, 57877560, 57607269, 57833449, 57849316, 57808330, 57791332,
+      57824712, 57604968, 57792113, 57865561, 57877415, 57858048, 57794083, 57820314, 57818215,
+      57877190, 57818419, 57835653, 57828747, 57813413, 57601101, 57847413, 57879389, 57741518,
+      57811410, 57851926, 57616074, 57856991, 57869177, 57843278, 57763006, 57735200, 57843094,
+      57871221, 57839192, 57762384, 57798690, 57614967, 57861446, 57846151, 57600873, 57605322,
+      57875307
+    ];
+
+    const STORAGE_KEY = 'entel_live_auction_v3';
+    const SB_CREDS_KEY = 'entel_live_sb_creds';
+    const AUDIO_PREFS_KEY = 'entel_live_audio_prefs';
+
+    let supabaseClient = null;
+    let supabaseChannel = null;
+
+    function classifyNumber(numStr) {
+      const s = String(numStr).replace(/\D/g, '');
+      const hasQuad = /(\d)\1{3}/.test(s);
+      const hasTriple = /(\d)\1{2}/.test(s);
+      const doubles = s.match(/(\d)\1/g) || [];
+      const hasRepeatedBlock4 = /(\d{2})\1/.test(s) || /(\d{2})\d\1/.test(s) || s.endsWith('1910') || s.endsWith('35653');
+      const hasClosedHundred = /(200|500|100|300|400|600|700|800|900|000)$/.test(s);
+
+      if (hasQuad || (hasTriple && doubles.length >= 2) || (/(\d{2})\1/.test(s) && doubles.length >= 1 && (s.endsWith('66') || s.endsWith('33')))) {
+        return { tier: 'ORO', basePrice: 50, label: 'ORO • 50 BS', badgeClass: 'badge-oro' };
+      }
+      if (hasRepeatedBlock4 || hasClosedHundred || doubles.length >= 2 || s.endsWith('101')) {
+        return { tier: 'PLATA', basePrice: 30, label: 'PLATA • 30 BS', badgeClass: 'badge-plata' };
+      }
+      const first2 = s.slice(0, 2);
+      const last2 = s.slice(-2);
+      if (doubles.length >= 1 || first2 === last2 || s.endsWith('121')) {
+        return { tier: 'ESPECIAL', basePrice: 15, label: 'ESPECIAL • 15 BS', badgeClass: 'badge-especial' };
+      }
+      return { tier: 'NORMAL', basePrice: 10, label: 'NORMAL • 10 BS', badgeClass: 'badge-normal' };
+    }
+
+    function buildDefaultState() {
+      const items = INITIAL_NUMBERS.map((n) => {
+        const num = String(n);
+        const cls = classifyNumber(num);
+        return {
+          number: num,
+          tier: cls.tier,
+          basePrice: cls.basePrice,
+          status: 'disponible',
+          winner: '',
+          soldPrice: 0,
+        };
+      });
+      return {
+        items,
+        activeNumber: items[0] ? items[0].number : null,
+        currentBid: items[0] ? items[0].basePrice : 10,
+        currentLeader: '',
+        totalCollected: 0,
+        qrImage: '',
+        qrNote: '',
+        pendingPayments: [],
+      };
+    }
+
+    let state = loadState();
+    let audioPrefs = loadAudioPrefs();
+    let auctionSecondsLeft = 60;
+    let auctionRunning = false;
+    let auctionInterval = null;
+    let modalPayNumber = null;
+    let cameraStream = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return buildDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.items)) return buildDefaultState();
+        return { ...buildDefaultState(), ...parsed };
+      } catch (e) {
+        return buildDefaultState();
+      }
+    }
+
+    function saveStateLocally() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const wrap = document.getElementById('toast-container');
+      const div = document.createElement('div');
+      div.className = 'toast';
+      div.textContent = msg;
+      wrap.appendChild(div);
+      setTimeout(() => div.remove(), 3200);
+    }
+
+    /* =========================================================
+       VOICE (SPEECH SYNTHESIS) & SOUND EFFECTS (WEB AUDIO)
+       ========================================================= */
+    function loadAudioPrefs() {
+      try {
+        const raw = localStorage.getItem(AUDIO_PREFS_KEY);
+        return raw
+          ? JSON.parse(raw)
+          : { voiceEnabled: true, sfxEnabled: true, voiceURI: '', rate: 1.05, pitch: 1.0 };
+      } catch (e) {
+        return { voiceEnabled: true, sfxEnabled: true, voiceURI: '', rate: 1.05, pitch: 1.0 };
+      }
+    }
+
+    function saveAudioPrefs() {
+      audioPrefs.voiceEnabled = document.getElementById('voice-enabled-chk').checked;
+      audioPrefs.sfxEnabled = document.getElementById('sfx-enabled-chk').checked;
+      audioPrefs.voiceURI = document.getElementById('voice-select').value;
+      audioPrefs.rate = Number(document.getElementById('voice-rate').value || 1.05);
+      audioPrefs.pitch = Number(document.getElementById('voice-pitch').value || 1.0);
+      localStorage.setItem(AUDIO_PREFS_KEY, JSON.stringify(audioPrefs));
+    }
+
+    function populateVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const sel = document.getElementById('voice-select');
+      const voices = window.speechSynthesis.getVoices();
+      const esVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('es'));
+      const list = esVoices.length ? esVoices : voices;
+
+      sel.innerHTML = list
+        .map((v) => `<option value="${v.voiceURI}">${v.name} (${v.lang})</option>`)
+        .join('');
+
+      if (audioPrefs.voiceURI && list.some((v) => v.voiceURI === audioPrefs.voiceURI)) {
+        sel.value = audioPrefs.voiceURI;
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+      populateVoices();
+    }
+
+    function speakText(text) {
+      if (!audioPrefs.voiceEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        const chosen = voices.find((v) => v.voiceURI === audioPrefs.voiceURI) || voices.find((v) => v.lang.toLowerCase().startsWith('es'));
+        if (chosen) utter.voice = chosen;
+        utter.lang = 'es-BO';
+        utter.rate = audioPrefs.rate || 1.05;
+        utter.pitch = audioPrefs.pitch || 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function formatDigitsForSpeech(numStr) {
+      // Read pairs or digits clearly so TTS doesn't say "fifty-seven million..."
+      const s = String(numStr);
+      if (s.length === 8) {
+        return `${s.slice(0, 2)}, ${s.slice(2, 4)}, ${s.slice(4, 6)}, ${s.slice(6, 8)}`;
+      }
+      return s.split('').join(' ');
+    }
+
+    function announceCurrentNumberVoice() {
+      const item = getActiveItem();
+      if (!item) return;
+      const spokenNum = formatDigitsForSpeech(item.number);
+      speakText(`En subasta chip Entel número ${spokenNum}. Categoría ${item.tier}, precio base ${item.basePrice} bolivianos.`);
+    }
+
+    function triggerPhrase(type) {
+      const item = getActiveItem();
+      const spokenNum = item ? formatDigitsForSpeech(item.number) : '';
+      if (type === 'nuevo' && item) {
+        playSoundEffect('bell');
+        speakText(`¡Atención chat! Sale a subasta el chip Entel ${spokenNum}, empezamos en ${item.basePrice} bolivianos.`);
+      } else if (type === 'puja') {
+        playSoundEffect('bid');
+        speakText(`¡Nueva oferta! ${state.currentLeader || 'Un participante'} va ganando con ${state.currentBid} bolivianos.`);
+      } else if (type === 'cierre') {
+        playSoundEffect('tick');
+        speakText(`¡Últimos segundos! Va ganando ${state.currentLeader || 'la oferta actual'} con ${state.currentBid} bolivianos. A la una, a las dos...`);
+      } else if (type === 'vendido') {
+        playSoundEffect('gavel');
+        speakText(`¡Vendido! Felicidades ${state.currentLeader || 'al ganador'}, tienes 3 minutos para pagar por QR.`);
+      }
+    }
+
+    function playSoundEffect(kind) {
+      if (!audioPrefs.sfxEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        const tone = (freq, start, dur, type = 'sine', vol = 0.14) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(vol, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + dur);
+        };
+
+        if (kind === 'bell') {
+          tone(880, now, 0.25, 'triangle', 0.16);
+          tone(1320, now + 0.08, 0.35, 'sine', 0.14);
+        } else if (kind === 'bid') {
+          tone(660, now, 0.12, 'sine', 0.14);
+          tone(990, now + 0.09, 0.18, 'sine', 0.15);
+        } else if (kind === 'tick') {
+          tone(1100, now, 0.09, 'square', 0.08);
+        } else if (kind === 'gavel') {
+          tone(190, now, 0.16, 'triangle', 0.25);
+          tone(140, now + 0.14, 0.28, 'triangle', 0.25);
+        } else if (kind === 'cash') {
+          tone(1046.5, now, 0.12, 'sine', 0.15);
+          tone(1318.5, now + 0.1, 0.28, 'sine', 0.16);
+        } else if (kind === 'expired') {
+          tone(420, now, 0.22, 'sawtooth', 0.12);
+          tone(310, now + 0.2, 0.3, 'sawtooth', 0.12);
+        }
+      } catch (e) {}
+    }
+
+    /* =========================================================
+       SUPABASE SYNC (MULTI-DEVICE REALTIME)
+       ========================================================= */
+    function updateDbBadge(connected, label) {
+      const dot = document.getElementById('db-dot');
+      const txt = document.getElementById('db-status-text');
+      dot.classList.toggle('connected', connected);
+      txt.textContent = label;
+    }
+
+    async function initSupabaseFromSaved() {
+      try {
+        const raw = localStorage.getItem(SB_CREDS_KEY);
+        if (!raw) return;
+        const { url, key } = JSON.parse(raw);
+        if (url && key) {
+          document.getElementById('sb-url-input').value = url;
+          document.getElementById('sb-key-input').value = key;
+          await establishSupabaseConnection(url, key, true);
+        }
+      } catch (e) {}
+    }
+
+    async function connectAndSyncSupabase() {
+      const url = document.getElementById('sb-url-input').value.trim();
+      const key = document.getElementById('sb-key-input').value.trim();
+      if (!url || !key) {
+        showToast('Ingresa la URL y la Anon Key de Supabase');
+        return;
+      }
+      localStorage.setItem(SB_CREDS_KEY, JSON.stringify({ url, key }));
+      await establishSupabaseConnection(url, key, false);
+    }
+
+    async function establishSupabaseConnection(url, key, silent) {
+      try {
+        if (supabaseChannel && supabaseClient) {
+          await supabaseClient.removeChannel(supabaseChannel);
+        }
+        supabaseClient = window.supabase.createClient(url, key);
+
+        // Fetch remote state
+        const { data: chipsData, error: chipsErr } = await supabaseClient
+          .from('subasta_chips')
+          .select('*')
+          .order('number', { ascending: true });
+
+        if (chipsErr) throw chipsErr;
+
+        if (chipsData && chipsData.length > 0) {
+          applyRemoteChips(chipsData);
+        } else {
+          // If table is empty, upload initial local catalog
+          await pushLocalCatalogToSupabase();
+        }
+
+        const { data: stData } = await supabaseClient
+          .from('subasta_estado')
+          .select('*')
+          .eq('id', 1)
+          .maybeSingle();
+
+        if (stData) {
+          applyRemoteStageState(stData);
+        } else {
+          await syncStageToSupabase();
+        }
+
+        // Subscribe to Realtime changes across devices
+        supabaseChannel = supabaseClient
+          .channel('entel-live-sync')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'subasta_chips' }, async () => {
+            const { data } = await supabaseClient.from('subasta_chips').select('*').order('number', { ascending: true });
+            if (data) {
+              applyRemoteChips(data);
+              renderAll();
+            }
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'subasta_estado' }, (payload) => {
+            if (payload.new) {
+              applyRemoteStageState(payload.new);
+              renderAll();
+            }
+          })
+          .subscribe();
+
+        updateDbBadge(true, 'Supabase Conectado (En Vivo)');
+        renderAll();
+        if (!silent) {
+          closeModal('modal-supabase');
+          showToast('Conectado a Supabase y sincronizado');
+        }
+      } catch (err) {
+        console.error(err);
+        updateDbBadge(false, 'Error conexión Supabase');
+        showToast('Error al conectar con Supabase. Revisa URL/Key y tablas SQL.');
+      }
+    }
+
+    function applyRemoteChips(rows) {
+      const now = Date.now();
+      state.items = rows.map((r) => ({
+        number: r.number,
+        tier: r.tier,
+        basePrice: Number(r.base_price || 10),
+        status: r.status || 'disponible',
+        winner: r.winner || '',
+        soldPrice: Number(r.sold_price || 0),
+      }));
+
+      state.pendingPayments = rows
+        .filter((r) => r.status === 'en_pago' && Number(r.expires_at) > now)
+        .map((r) => ({
+          number: r.number,
+          winner: r.winner || '@Ganador',
+          amount: Number(r.sold_price || r.base_price || 10),
+          expiresAt: Number(r.expires_at),
+        }));
+
+      saveStateLocally();
+    }
+
+    function applyRemoteStageState(st) {
+      if (st.active_number) state.activeNumber = st.active_number;
+      if (st.current_bid != null) state.currentBid = Number(st.current_bid);
+      state.currentLeader = st.current_leader || '';
+      if (st.total_collected != null) state.totalCollected = Number(st.total_collected);
+      if (st.qr_image !== undefined) state.qrImage = st.qr_image || '';
+      if (st.qr_note !== undefined) state.qrNote = st.qr_note || '';
+      saveStateLocally();
+    }
+
+    async function pushLocalCatalogToSupabase() {
+      if (!supabaseClient) {
+        showToast('Conecta Supabase primero');
+        return;
+      }
+      const payload = state.items.map((item) => {
+        const pending = state.pendingPayments.find((p) => p.number === item.number);
+        return {
+          number: item.number,
+          tier: item.tier,
+          base_price: item.basePrice,
+          status: item.status,
+          winner: item.winner || '',
+          sold_price: item.soldPrice || 0,
+          expires_at: pending ? pending.expiresAt : 0,
+          updated_at: new Date().toISOString(),
+        };
+      });
+
+      const { error } = await supabaseClient.from('subasta_chips').upsert(payload, { onConflict: 'number' });
+      if (error) {
+        showToast('Error subiendo chips a Supabase');
+      } else {
+        await syncStageToSupabase();
+        showToast(`Sincronizados ${payload.length} chips en Supabase`);
+      }
+    }
+
+    async function syncSingleChipToSupabase(item, expiresAt = 0) {
+      if (!supabaseClient || !item) return;
+      await supabaseClient.from('subasta_chips').upsert(
+        {
+          number: item.number,
+          tier: item.tier,
+          base_price: item.basePrice,
+          status: item.status,
+          winner: item.winner || '',
+          sold_price: item.soldPrice || 0,
+          expires_at: expiresAt,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'number' }
+      );
+    }
+
+    async function syncStageToSupabase() {
+      if (!supabaseClient) return;
+      await supabaseClient.from('subasta_estado').upsert(
+        {
+          id: 1,
+          active_number: state.activeNumber,
+          current_bid: state.currentBid,
+          current_leader: state.currentLeader,
+          total_collected: state.totalCollected,
+          qr_image: state.qrImage,
+          qr_note: state.qrNote,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'id' }
+      );
+    }
+
+    async function disconnectSupabase() {
+      if (supabaseChannel && supabaseClient) {
+        await supabaseClient.removeChannel(supabaseChannel);
+      }
+      supabaseClient = null;
+      supabaseChannel = null;
+      localStorage.removeItem(SB_CREDS_KEY);
+      updateDbBadge(false, 'Modo Local (Sin Supabase)');
+      showToast('Desconectado de Supabase');
+    }
+
+    /* =========================================================
+       CORE AUCTION LOGIC
+       ========================================================= */
+    function formatMMSS(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function getActiveItem() {
+      return state.items.find((x) => x.number === state.activeNumber) || null;
+    }
+
+    function selectNumberToStage(numStr, announce = false) {
+      const item = state.items.find((x) => x.number === numStr);
+      if (!item) return;
+      state.activeNumber = item.number;
+      state.currentBid = item.basePrice;
+      state.currentLeader = '';
+      auctionSecondsLeft = 60;
+      auctionRunning = false;
+      clearInterval(auctionInterval);
+      document.getElementById('winner-nick-input').value = '';
+      document.getElementById('final-amount-input').value = item.basePrice;
+      saveStateLocally();
+      syncStageToSupabase();
+      renderAll();
+      if (announce) {
+        playSoundEffect('bell');
+        announceCurrentNumberVoice();
+      }
+    }
+
+    function pickRandom(tierMode) {
+      const pool = state.items.filter((x) => {
+        if (x.status !== 'disponible') return false;
+        if (tierMode === 'ALL') return true;
+        if (tierMode === 'PLATA') return x.tier === 'PLATA' || x.tier === 'ORO';
+        return x.tier === tierMode;
+      });
+      if (!pool.length) {
+        showToast('No hay chips disponibles en ese filtro');
+        return;
+      }
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      selectNumberToStage(chosen.number, true);
+      showToast(`Sorteado: ${chosen.number}`);
+    }
+
+    function toggleAuctionTimer() {
+      if (!getActiveItem()) return;
+      if (auctionRunning) {
+        auctionRunning = false;
+        clearInterval(auctionInterval);
+        document.getElementById('btn-toggle-timer').textContent = '▶ Continuar';
+      } else {
+        if (auctionSecondsLeft <= 0) auctionSecondsLeft = 60;
+        auctionRunning = true;
+        document.getElementById('btn-toggle-timer').textContent = '⏸ Pausar';
+        clearInterval(auctionInterval);
+        auctionInterval = setInterval(() => {
+          auctionSecondsLeft -= 1;
+          if (auctionSecondsLeft === 10) {
+            triggerPhrase('cierre');
+          } else if (auctionSecondsLeft < 10 && auctionSecondsLeft > 0) {
+            playSoundEffect('tick');
+          }
+          if (auctionSecondsLeft <= 0) {
+            auctionSecondsLeft = 0;
+            auctionRunning = false;
+            clearInterval(auctionInterval);
+            document.getElementById('btn-toggle-timer').textContent = '▶ Iniciar';
+            playSoundEffect('gavel');
+            speakText('¡Tiempo terminado!');
+            showToast('¡Tiempo de 1 minuto finalizado!');
+          }
+          renderTimer();
+        }, 1000);
+      }
+    }
+
+    function resetAuctionTimer() {
+      auctionRunning = false;
+      clearInterval(auctionInterval);
+      auctionSecondsLeft = 60;
+      document.getElementById('btn-toggle-timer').textContent = '▶ Iniciar';
+      renderTimer();
+    }
+
+    function addAuctionSeconds(sec) {
+      auctionSecondsLeft += sec;
+      renderTimer();
+      showToast(`+${sec}s añadidos al reloj`);
+    }
+
+    function renderTimer() {
+      const clock = document.getElementById('auction-clock');
+      const box = document.getElementById('timer-box');
+      clock.textContent = formatMMSS(auctionSecondsLeft);
+      if (auctionRunning && auctionSecondsLeft <= 10 && auctionSecondsLeft > 0) {
+        box.classList.add('urgent');
+      } else {
+        box.classList.remove('urgent');
+      }
+    }
+
+    function setLeaderAndBid(nick, amount) {
+      const item = getActiveItem();
+      if (!item) return;
+      const cleanNick = nick ? (nick.startsWith('@') ? nick : '@' + nick) : state.currentLeader || '@Postor';
+      const val = Number(amount);
+      if (!Number.isFinite(val) || val <= 0 || val > 5000) {
+        showToast('Monto inválido o bloqueado');
+        return;
+      }
+      state.currentLeader = cleanNick.trim();
+      state.currentBid = val;
+      document.getElementById('winner-nick-input').value = state.currentLeader;
+      document.getElementById('final-amount-input').value = val;
+      playSoundEffect('bid');
+      saveStateLocally();
+      syncStageToSupabase();
+      renderStage();
+    }
+
+    function bumpBid(inc) {
+      const item = getActiveItem();
+      if (!item) return;
+      const nextVal = Math.max(item.basePrice, Number(state.currentBid || item.basePrice)) + inc;
+      setLeaderAndBid(state.currentLeader || '@Postor', nextVal);
+    }
+
+    function applyManualBid() {
+      const val = Number(document.getElementById('manual-bid-input').value);
+      if (!val) return;
+      setLeaderAndBid(state.currentLeader || '@Postor', val);
+      document.getElementById('manual-bid-input').value = '';
+    }
+
+    function handleQuickChatBid(e) {
+      e.preventDefault();
+      const comboInput = document.getElementById('quick-chat-input');
+      const nickOnlyInput = document.getElementById('quick-nick-only');
+      const raw = comboInput.value.trim();
+      const nickOnly = nickOnlyInput.value.trim();
+
+      if (raw) {
+        const match = raw.match(/^@?([^\s]+)\s+(\d+(?:[.,]\d+)?)/);
+        if (match) {
+          setLeaderAndBid(match[1], Number(match[2].replace(',', '.')));
+          comboInput.value = '';
+          return;
+        }
+        const onlyAmt = raw.match(/(\d+(?:[.,]\d+)?)/);
+        if (onlyAmt) {
+          setLeaderAndBid(nickOnly || state.currentLeader || '@Postor', Number(onlyAmt[1].replace(',', '.')));
+          comboInput.value = '';
+          return;
+        }
+      }
+      if (nickOnly) {
+        setLeaderAndBid(nickOnly, state.currentBid || (getActiveItem() ? getActiveItem().basePrice : 10));
+        nickOnlyInput.value = '';
+      }
+    }
+
+    function adjudicateCurrentLine() {
+      const item = getActiveItem();
+      if (!item) return;
+      const winner = (document.getElementById('winner-nick-input').value || state.currentLeader || '@Ganador').trim();
+      const formattedWinner = winner.startsWith('@') ? winner : '@' + winner;
+      const amount = Number(document.getElementById('final-amount-input').value || state.currentBid || item.basePrice);
+
+      if (!Number.isFinite(amount) || amount <= 0) {
+        showToast('Indica un monto válido');
+        return;
+      }
+
+      auctionRunning = false;
+      clearInterval(auctionInterval);
+      document.getElementById('btn-toggle-timer').textContent = '▶ Iniciar';
+
+      item.status = 'en_pago';
+      item.winner = formattedWinner;
+      item.soldPrice = amount;
+
+      const expiresAt = Date.now() + 3 * 60 * 1000;
+      const existingIdx = state.pendingPayments.findIndex((p) => p.number === item.number);
+      const entry = { number: item.number, winner: formattedWinner, amount, expiresAt };
+      if (existingIdx >= 0) state.pendingPayments[existingIdx] = entry;
+      else state.pendingPayments.push(entry);
+
+      playSoundEffect('gavel');
+      speakText(`¡Vendido a ${formattedWinner.replace('@', '')} por ${amount} bolivianos! Tienes 3 minutos para pagar por QR.`);
+
+      syncSingleChipToSupabase(item, expiresAt);
+
+      const nextAvail = state.items.find((x) => x.status === 'disponible');
+      if (nextAvail) {
+        state.activeNumber = nextAvail.number;
+        state.currentBid = nextAvail.basePrice;
+        state.currentLeader = '';
+        auctionSecondsLeft = 60;
+        document.getElementById('winner-nick-input').value = '';
+        document.getElementById('final-amount-input').value = nextAvail.basePrice;
+      }
+
+      saveStateLocally();
+      syncStageToSupabase();
+      renderAll();
+      openPayModalForNumber(item.number);
+    }
+
+    function openPayModalForNumber(numStr) {
+      const entry = state.pendingPayments.find((p) => p.number === numStr);
+      if (!entry) return;
+      modalPayNumber = numStr;
+      document.getElementById('pay-modal-number').textContent = entry.number;
+      document.getElementById('pay-modal-winner').textContent = entry.winner;
+      document.getElementById('pay-modal-amount').textContent = `${entry.amount} Bs`;
+
+      const img = document.getElementById('pay-modal-qr-img');
+      const ph = document.getElementById('pay-modal-qr-placeholder');
+      const note = document.getElementById('pay-modal-qr-note');
+
+      if (state.qrImage) {
+        img.src = state.qrImage;
+        img.style.display = 'block';
+        ph.style.display = 'none';
+      } else {
+        img.style.display = 'none';
+        ph.style.display = 'block';
+      }
+      note.textContent = state.qrNote || '';
+      updatePayModalClock();
+      openModal('modal-qr-pay');
+    }
+
+    function updatePayModalClock() {
+      if (!modalPayNumber) return;
+      const entry = state.pendingPayments.find((p) => p.number === modalPayNumber);
+      if (!entry) return;
+      const remSec = Math.max(0, Math.ceil((entry.expiresAt - Date.now()) / 1000));
+      document.getElementById('pay-modal-timer').textContent = formatMMSS(remSec);
+    }
+
+    function confirmPaymentByNumber(numStr) {
+      const idx = state.pendingPayments.findIndex((p) => p.number === numStr);
+      if (idx < 0) return;
+      const entry = state.pendingPayments[idx];
+      const item = state.items.find((x) => x.number === numStr);
+
+      if (item) {
+        item.status = 'vendido';
+        item.winner = entry.winner;
+        item.soldPrice = entry.amount;
+        syncSingleChipToSupabase(item, 0);
+      }
+      state.totalCollected = Number(state.totalCollected || 0) + Number(entry.amount || 0);
+      state.pendingPayments.splice(idx, 1);
+
+      if (modalPayNumber === numStr) {
+        modalPayNumber = null;
+        closeModal('modal-qr-pay');
+      }
+
+      playSoundEffect('cash');
+      speakText(`¡Pago confirmado para ${entry.winner.replace('@', '')}! Chip entregado.`);
+      saveStateLocally();
+      syncStageToSupabase();
+      renderAll();
+      showToast(`Pago confirmado: ${numStr} (${entry.amount} Bs)`);
+    }
+
+    function confirmPaymentFromModal() {
+      if (modalPayNumber) confirmPaymentByNumber(modalPayNumber);
+    }
+
+    function releaseNumberToAvailable(numStr, reasonMsg = 'Tiempo agotado: chip liberado') {
+      state.pendingPayments = state.pendingPayments.filter((p) => p.number !== numStr);
+      const item = state.items.find((x) => x.number === numStr);
+      if (item) {
+        item.status = 'disponible';
+        item.winner = '';
+        item.soldPrice = 0;
+        syncSingleChipToSupabase(item, 0);
+      }
+      if (modalPayNumber === numStr) {
+        modalPayNumber = null;
+        closeModal('modal-qr-pay');
+      }
+      playSoundEffect('expired');
+      speakText(`El chip ${formatDigitsForSpeech(numStr)} quedó libre nuevamente.`);
+      saveStateLocally();
+      renderAll();
+      showToast(`${numStr}: ${reasonMsg}`);
+    }
+
+    function releaseExpiredOrCancelledPayModal() {
+      if (modalPayNumber) releaseNumberToAvailable(modalPayNumber, 'Liberado manualmente');
+    }
+
+    function tickPendingQueue() {
+      const now = Date.now();
+      let changed = false;
+      for (const p of [...state.pendingPayments]) {
+        if (now >= p.expiresAt) {
+          releaseNumberToAvailable(p.number, 'Vencieron los 3 min, volvió a Disponible');
+          changed = true;
+        }
+      }
+      if (!changed) {
+        renderQrQueue();
+        updatePayModalClock();
+      }
+    }
+
+    // QR Config
+    function handleQrImageUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const preview = document.getElementById('config-qr-preview');
+        preview.src = reader.result;
+        preview.style.display = 'block';
+        preview.dataset.tempData = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveQrConfig() {
+      const preview = document.getElementById('config-qr-preview');
+      if (preview.dataset.tempData) state.qrImage = preview.dataset.tempData;
+      state.qrNote = document.getElementById('qr-note-input').value.trim();
+      saveStateLocally();
+      syncStageToSupabase();
+      closeModal('modal-qr-config');
+      showToast('Configuración de QR guardada');
+    }
+
+    function clearQrConfig() {
+      state.qrImage = '';
+      state.qrNote = '';
+      const preview = document.getElementById('config-qr-preview');
+      preview.src = '';
+      preview.style.display = 'none';
+      delete preview.dataset.tempData;
+      document.getElementById('qr-note-input').value = '';
+      saveStateLocally();
+      syncStageToSupabase();
+      showToast('QR eliminado');
+    }
+
+    // Add Numbers: Camera OCR + Paste
+    function switchAddTab(tab) {
+      document.getElementById('tab-btn-cam').classList.toggle('active', tab === 'cam');
+      document.getElementById('tab-btn-paste').classList.toggle('active', tab === 'paste');
+      document.getElementById('add-tab-cam').style.display = tab === 'cam' ? 'flex' : 'none';
+      document.getElementById('add-tab-paste').style.display = tab === 'paste' ? 'flex' : 'none';
+      if (tab !== 'cam') stopCameraStream();
+    }
+
+    async function startCameraStream() {
+      const statusEl = document.getElementById('ocr-status');
+      try {
+        stopCameraStream();
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false,
+        });
+        document.getElementById('camera-video').srcObject = cameraStream;
+        statusEl.textContent = 'Estado OCR: Cámara activa';
+      } catch (err) {
+        statusEl.textContent = 'Estado OCR: No se pudo acceder a la cámara (usa HTTPS o pega la lista)';
+      }
+    }
+
+    function stopCameraStream() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((t) => t.stop());
+        cameraStream = null;
+      }
+      const video = document.getElementById('camera-video');
+      if (video) video.srcObject = null;
+    }
+
+    async function captureAndOcr() {
+      const video = document.getElementById('camera-video');
+      const canvas = document.getElementById('camera-canvas');
+      const statusEl = document.getElementById('ocr-status');
+      if (!video.srcObject) {
+        showToast('Activa primero la cámara');
+        return;
+      }
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      statusEl.textContent = 'Estado OCR: Reconociendo dígitos...';
+      try {
+        const result = await Tesseract.recognize(canvas, 'eng');
+        const added = await ingestRawNumbersFromText((result && result.data && result.data.text) || '');
+        statusEl.textContent = `Estado OCR: Detectados y añadidos ${added} chip(s)`;
+        showToast(`Se agregaron ${added} chips desde cámara`);
+      } catch (err) {
+        statusEl.textContent = 'Estado OCR: Error al procesar imagen';
+      }
+    }
+
+    async function addNumbersFromPaste() {
+      const txt = document.getElementById('paste-add-textarea').value;
+      const added = await ingestRawNumbersFromText(txt);
+      if (added > 0) {
+        document.getElementById('paste-add-textarea').value = '';
+        showToast(`Se añadieron ${added} chips nuevos`);
+      } else {
+        showToast('No se encontraron números nuevos de 8 dígitos');
+      }
+    }
+
+    async function ingestRawNumbersFromText(rawText) {
+      const matches = String(rawText).match(/\b\d{8}\b/g) || [];
+      const existingSet = new Set(state.items.map((x) => x.number));
+      const newItems = [];
+
+      for (const m of matches) {
+        if (!existingSet.has(m)) {
+          const cls = classifyNumber(m);
+          const item = {
+            number: m,
+            tier: cls.tier,
+            basePrice: cls.basePrice,
+            status: 'disponible',
+            winner: '',
+            soldPrice: 0,
+          };
+          state.items.push(item);
+          newItems.push(item);
+          existingSet.add(m);
+        }
+      }
+
+      if (newItems.length > 0) {
+        saveStateLocally();
+        if (supabaseClient) {
+          const rows = newItems.map((it) => ({
+            number: it.number,
+            tier: it.tier,
+            base_price: it.basePrice,
+            status: 'disponible',
+            winner: '',
+            sold_price: 0,
+            expires_at: 0,
+          }));
+          await supabaseClient.from('subasta_chips').upsert(rows, { onConflict: 'number' });
+        }
+        renderAll();
+      }
+      return newItems.length;
+    }
+
+    // Block Delete
+    function renderDeleteChecklist() {
+      const box = document.getElementById('delete-checklist');
+      const q = (document.getElementById('search-input').value || '').trim();
+      const filtered = state.items.filter((x) => !q || x.number.includes(q));
+      box.innerHTML = filtered
+        .map(
+          (item) => `
+          <label class="check-chip">
+            <input type="checkbox" class="del-checkbox" value="${item.number}" />
+            <span>${item.number}</span>
+          </label>
+        `
+        )
+        .join('');
+    }
+
+    function toggleAllDeleteChecks(checked) {
+      document.querySelectorAll('.del-checkbox').forEach((cb) => (cb.checked = checked));
+    }
+
+    async function executeBlockDelete() {
+      const checkedNums = Array.from(document.querySelectorAll('.del-checkbox:checked')).map((cb) => cb.value);
+      const pastedNums = document.getElementById('paste-delete-textarea').value.match(/\b\d{8}\b/g) || [];
+      const toDelete = new Set([...checkedNums, ...pastedNums]);
+
+      if (!toDelete.size) {
+        showToast('Selecciona o pega al menos un número');
+        return;
+      }
+
+      const beforeLen = state.items.length;
+      state.items = state.items.filter((x) => !toDelete.has(x.number));
+      state.pendingPayments = state.pendingPayments.filter((p) => !toDelete.has(p.number));
+
+      if (toDelete.has(state.activeNumber)) {
+        const nextAvail = state.items.find((x) => x.status === 'disponible') || state.items[0] || null;
+        state.activeNumber = nextAvail ? nextAvail.number : null;
+        state.currentBid = nextAvail ? nextAvail.basePrice : 10;
+        state.currentLeader = '';
+      }
+
+      if (supabaseClient) {
+        await supabaseClient.from('subasta_chips').delete().in('number', Array.from(toDelete));
+        await syncStageToSupabase();
+      }
+
+      document.getElementById('paste-delete-textarea').value = '';
+      saveStateLocally();
+      renderAll();
+      renderDeleteChecklist();
+      closeModal('modal-delete');
+      showToast(`Eliminados ${beforeLen - state.items.length} chip(s)`);
+    }
+
+    // Modal Helpers
+    function openModal(id) {
+      if (id === 'modal-delete') renderDeleteChecklist();
+      if (id === 'modal-audio') {
+        document.getElementById('voice-enabled-chk').checked = audioPrefs.voiceEnabled;
+        document.getElementById('sfx-enabled-chk').checked = audioPrefs.sfxEnabled;
+        document.getElementById('voice-rate').value = audioPrefs.rate;
+        document.getElementById('rate-val').textContent = audioPrefs.rate;
+        document.getElementById('voice-pitch').value = audioPrefs.pitch;
+        document.getElementById('pitch-val').textContent = audioPrefs.pitch;
+        populateVoices();
+      }
+      if (id === 'modal-qr-config') {
+        document.getElementById('qr-note-input').value = state.qrNote || '';
+        const preview = document.getElementById('config-qr-preview');
+        if (state.qrImage) {
+          preview.src = state.qrImage;
+          preview.style.display = 'block';
+        }
+      }
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    // Rendering
+    function renderMetrics() {
+      const disp = state.items.filter((x) => x.status === 'disponible').length;
+      const pago = state.items.filter((x) => x.status === 'en_pago').length;
+      const vend = state.items.filter((x) => x.status === 'vendido').length;
+      document.getElementById('m-disp').textContent = disp;
+      document.getElementById('m-pago').textContent = pago;
+      document.getElementById('m-vend').textContent = vend;
+      document.getElementById('m-total').textContent = `${state.totalCollected || 0} Bs`;
+    }
+
+    function renderInventory() {
+      const listEl = document.getElementById('inventory-list');
+      const q = (document.getElementById('search-input').value || '').trim();
+      const tierFilter = document.getElementById('filter-tier').value;
+      const statusFilter = document.getElementById('filter-status').value;
+
+      const filtered = state.items.filter((item) => {
+        if (q && !item.number.includes(q)) return false;
+        if (tierFilter !== 'ALL' && item.tier !== tierFilter) return false;
+        if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
+        return true;
+      });
+
+      document.getElementById('visible-count').textContent = `${filtered.length}/${state.items.length}`;
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="empty-state">No hay chips que coincidan con el filtro.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map((item) => {
+          const cls = classifyNumber(item.number);
+          const isActive = item.number === state.activeNumber;
+          const stLabel = item.status === 'disponible' ? 'Disponible' : item.status === 'en_pago' ? 'En Pago' : 'Vendido';
+          return `
+            <div class="num-item status-${item.status} ${isActive ? 'active' : ''}" onclick="selectNumberToStage('${item.number}', true)">
+              <span class="num-digits">${item.number}</span>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="badge ${cls.badgeClass}">${item.tier}</span>
+                <span class="status-tag st-${item.status}">${stLabel}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderStage() {
+      const item = getActiveItem();
+      const simCard = document.getElementById('sim-card-visual');
+      const numEl = document.getElementById('stage-number');
+      const iccidEl = document.getElementById('sim-iccid-text');
+      const badgeEl = document.getElementById('stage-tier-badge');
+      const baseEl = document.getElementById('stage-base');
+      const curEl = document.getElementById('stage-current');
+      const leaderEl = document.getElementById('leader-display');
+
+      if (!item) {
+        simCard.className = 'sim-card-physical tier-NORMAL';
+        numEl.textContent = '--------';
+        iccidEl.textContent = 'ICCID: 895910126000000000F';
+        badgeEl.className = 'badge badge-normal';
+        badgeEl.textContent = 'SIN CHIP';
+        baseEl.textContent = '0 Bs';
+        curEl.textContent = '0 Bs';
+        leaderEl.textContent = 'Sin ofertas aún';
+        return;
+      }
+
+      const cls = classifyNumber(item.number);
+      simCard.className = `sim-card-physical tier-${item.tier}`;
+      numEl.textContent = item.number;
+      iccidEl.textContent = `ICCID: 895910126${item.number}F`;
+      badgeEl.className = `badge ${cls.badgeClass}`;
+      badgeEl.textContent = cls.label;
+      baseEl.textContent = `${item.basePrice} Bs`;
+      curEl.textContent = `${state.currentBid || item.basePrice} Bs`;
+      leaderEl.textContent = state.currentLeader ? `${state.currentLeader} • ${state.currentBid} Bs` : 'Sin ofertas aún';
+    }
+
+    function renderQrQueue() {
+      const listEl = document.getElementById('qr-queue-list');
+      document.getElementById('qr-queue-count').textContent = state.pendingPayments.length;
+
+      if (!state.pendingPayments.length) {
+        listEl.innerHTML = `<div class="empty-state">No hay pagos QR pendientes en este momento.</div>`;
+        return;
+      }
+
+      const now = Date.now();
+      listEl.innerHTML = state.pendingPayments
+        .map((p) => {
+          const rem = Math.max(0, Math.ceil((p.expiresAt - now) / 1000));
+          return `
+            <div class="qr-card">
+              <div class="qr-card-top">
+                <span class="num-digits">${p.number}</span>
+                <span class="qr-countdown">${formatMMSS(rem)}</span>
+              </div>
+              <div style="font-size:0.83rem;">
+                Ganador: <strong>${p.winner}</strong> — <strong>${p.amount} Bs</strong>
+              </div>
+              <div class="qr-card-actions">
+                <button class="btn-outline" style="flex:1;" onclick="openPayModalForNumber('${p.number}')">Ver QR</button>
+                <button class="btn-success" style="flex:1;" onclick="confirmPaymentByNumber('${p.number}')">✓ Pagó</button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderAll() {
+      renderMetrics();
+      renderInventory();
+      renderStage();
+      renderTimer();
+      renderQrQueue();
+    }
+
+    // Boot
+    if (state.activeNumber) {
+      const activeObj = getActiveItem();
+      document.getElementById('final-amount-input').value = state.currentBid || (activeObj ? activeObj.basePrice : 10);
+      if (state.currentLeader) document.getElementById('winner-nick-input').value = state.currentLeader;
+    }
+    renderAll();
+    initSupabaseFromSaved();
+    setInterval(tickPendingQueue, 1000);
+  </script>
+</body>
+</html>
